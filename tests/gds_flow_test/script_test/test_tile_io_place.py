@@ -653,6 +653,41 @@ class TestPinPlacementPlanPrivateMethods:
         assert len(tracks[0]) >= 2  # Enough for seg1's pins
         assert len(tracks[1]) >= 1  # Enough for seg2's pins
 
+    def test_allocate_tracks_for_tile_counts_virtual_pins(
+        self, mocker: MockerFixture
+    ) -> None:
+        """Virtual pins weigh in the track split like the pins they stand in for.
+
+        A tile that replaces one segment's pins with an equal virtual-pin count must
+        get the same tracks for every segment as the tile it abuts, or its remaining
+        pins land off that tile's pins.
+        """
+
+        def segments(first_entries: list) -> list[SegmentInfo]:
+            return [
+                SegmentInfo(
+                    side=Side.WEST,
+                    sort_mode=PinSortMode.BUS_MAJOR,
+                    min_distance=None,
+                    max_distance=None,
+                    reverse_result=False,
+                    pin_entries=entries,
+                )
+                for entries in (first_entries, [mocker.Mock(), mocker.Mock()])
+            ]
+
+        with_pins = PinPlacementPlan._allocate_tracks_for_tile(
+            track_count=30,
+            step=100.0,
+            origin=0.0,
+            segments=segments([mocker.Mock() for _ in range(4)]),
+        )
+        with_virtual_pins = PinPlacementPlan._allocate_tracks_for_tile(
+            track_count=30, step=100.0, origin=0.0, segments=segments([4])
+        )
+
+        assert with_virtual_pins == with_pins
+
 
 class TestIntegration:
     """Integration tests for complete pin placement workflow."""

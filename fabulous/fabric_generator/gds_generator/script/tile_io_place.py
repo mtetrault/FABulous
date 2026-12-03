@@ -357,6 +357,15 @@ class SegmentInfo:
         """Return the number of concrete pins in this segment."""
         return sum(1 for entry in self.pin_entries if not isinstance(entry, int))
 
+    @property
+    def slot_count(self) -> int:
+        """Return the number of track slots in this segment, virtual pins included.
+
+        A virtual pin holds the place of a pin the abutting tile has, so it weighs in
+        the track split between segments exactly like a concrete pin.
+        """
+        return sum(entry if isinstance(entry, int) else 1 for entry in self.pin_entries)
+
 
 @dataclass
 class RawSegmentData:
@@ -755,7 +764,7 @@ class PinPlacementPlan:
         if available_tracks < 0:
             available_tracks = 0
 
-        counts = [segment.actual_pin_count for segment in segments]
+        counts = [segment.slot_count for segment in segments]
         total = sum(counts)
 
         if total == 0:
